@@ -7,8 +7,8 @@ import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.gms.ads.AdListener
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.LoadAdError
+
+import com.yandex.mobile.ads.banner.BannerAdEventListener
+import com.yandex.mobile.ads.banner.BannerAdSize
+import com.yandex.mobile.ads.banner.BannerAdView as YandexBannerAdView
+import com.yandex.mobile.ads.common.AdRequest
+import com.yandex.mobile.ads.common.AdRequestError
+import com.yandex.mobile.ads.common.ImpressionData
 
 enum class StartIoBannerSize {
     STANDARD,
@@ -42,83 +44,93 @@ fun BannerAdView(
     bannerSize: StartIoBannerSize =
         StartIoBannerSize.STANDARD
 ) {
-    if (!AdConfig.sdkReady) return
+    if (!AdConfig.yandexSdkReady) return
 
     val context = LocalContext.current
+
     val activity = remember(context) {
         context.findActivity()
+    } ?: return
+
+    val density =
+        context.resources.displayMetrics.density
+
+    val widthDp = (
+        context.resources.displayMetrics.widthPixels /
+            density
+        ).toInt()
+
+    val adSize = remember(activity, widthDp) {
+        BannerAdSize.sticky(activity, widthDp)
     }
 
-    val adSize = if (
-        bannerSize == StartIoBannerSize.LARGE_MREC
-    ) {
-        AdSize.MEDIUM_RECTANGLE
-    } else {
-        AdSize.BANNER
-    }
+    val banner = remember(activity, adSize, bannerSize) {
+        YandexBannerAdView(activity).apply {
 
-    val adHeight = if (
-        bannerSize == StartIoBannerSize.LARGE_MREC
-    ) {
-        250.dp
-    } else {
-        50.dp
-    }
-
-    val adView = remember(activity, bannerSize) {
-        AdView(activity ?: context).apply {
-            adUnitId = AdConfig.bannerId()
             setAdSize(adSize)
 
-            adListener = object : AdListener() {
-                override fun onAdLoaded() {
-                    Log.i(
-                        AdConfig.TAG,
-                        "Mediated banner loaded"
-                    )
-                }
+            setBannerAdEventListener(
+                object : BannerAdEventListener {
 
-                override fun onAdFailedToLoad(
-                    error: LoadAdError
-                ) {
-                    Log.e(
-                        AdConfig.TAG,
-                        "Banner failed: ${error.message}"
-                    )
-                }
+                    override fun onAdLoaded() {
+                        Log.i(
+                            AdConfig.TAG,
+                            "Yandex banner loaded"
+                        )
+                    }
 
-                override fun onAdImpression() {
-                    Log.d(
-                        AdConfig.TAG,
-                        "Banner impression recorded"
-                    )
+                    override fun onAdFailedToLoad(
+                        adRequestError: AdRequestError
+                    ) {
+                        Log.e(
+                            AdConfig.TAG,
+                            "Yandex banner failed: $adRequestError"
+                        )
+                    }
+
+                    override fun onAdClicked() {
+                        Log.d(
+                            AdConfig.TAG,
+                            "Yandex banner clicked"
+                        )
+                    }
+
+                    override fun onImpression(
+                        impressionData: ImpressionData?
+                    ) {
+                        Log.d(
+                            AdConfig.TAG,
+                            "Yandex banner impression"
+                        )
+                    }
                 }
-            }
+            )
+
+            loadAd(
+                AdRequest.Builder(
+                    AdConfig.bannerId()
+                ).build()
+            )
         }
     }
 
-    DisposableEffect(adView) {
-        adView.loadAd(
-            AdRequest.Builder().build()
-        )
-
+    DisposableEffect(banner) {
         onDispose {
-            adView.destroy()
+            banner.setBannerAdEventListener(null)
+            banner.destroy()
         }
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(adHeight + 12.dp)
-            .padding(vertical = 6.dp),
+            .wrapContentHeight()
+            .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
-            factory = { adView },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(adHeight)
+            factory = { banner },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
