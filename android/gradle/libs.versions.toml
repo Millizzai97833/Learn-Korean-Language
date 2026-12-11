@@ -16,7 +16,7 @@ coroutines = "1.9.0"
 googleMobileAds = "24.9.0"
 startIoMediation = "3.1.1"
 ump = "3.2.0"
-yandexMobileAds = "8.6.0"
+yandexMobileAds = "8.8.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
