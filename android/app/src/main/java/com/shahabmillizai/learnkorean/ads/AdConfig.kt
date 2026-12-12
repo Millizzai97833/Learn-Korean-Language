@@ -1,19 +1,19 @@
 
 package com.shahabmillizai.learnkorean.ads
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 object AdConfig {
 
-    // Start.io
     const val START_IO_APP_ID = "210777317"
 
-    // Existing AdMob configuration
     const val ADMOB_APP_ID =
         "ca-app-pub-2790436784008422~8320873870"
 
-    // Yandex app
     const val YANDEX_APP_ID = "20375564"
 
-    // Yandex production ad units
     const val YANDEX_BANNER_ID =
         "R-M-20375564-2"
 
@@ -28,8 +28,8 @@ object AdConfig {
     @Volatile
     var sdkReady = false
 
-    @Volatile
-    var yandexSdkReady = false
+    // Observable state: Compose redraws when Yandex initializes.
+    var yandexSdkReady by mutableStateOf(false)
 
     fun bannerId(): String = YANDEX_BANNER_ID
 
